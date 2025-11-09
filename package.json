@@ -1,5 +1,5 @@
 {
-  "name": "my-turborepo",
+  "name": "cd my-analytics-app",
   "private": true,
   "scripts": {
     "build": "turbo run build",
