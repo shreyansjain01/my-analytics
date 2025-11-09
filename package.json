@@ -1,5 +1,5 @@
 {
-  "name": "cd my-analytics-app",
+  "name": "my-analytics",
   "private": true,
   "scripts": {
     "build": "turbo run build",
