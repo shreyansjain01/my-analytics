@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id          String     @id @default(uuid())
+  name        String
+  invoices    Invoice[]
+  createdAt   DateTime   @default(now())
+}
+
+model Vendor {
+  id          String     @id @default(uuid())
+  name        String     @unique // Each vendor name is unique
+  address     String?
+  taxId       String?
+  invoices    Invoice[]
+  createdAt   DateTime   @default(now())
+}
+
+model Invoice {
+  id              String      @id @default(uuid())
+  documentId      String      @unique // From _id in JSON
+
+  // Foreign Keys
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+
+  vendorId        String
+  vendor          Vendor       @relation(fields: [vendorId], references: [id])
+
+  // Invoice details
+  invoiceNumber   String?
+  invoiceDate     DateTime?
+  deliveryDate    DateTime?
+  dueDate         DateTime?
+
+  // Financial data
+  subTotal        Decimal?     @db.Decimal(12, 2)
+  totalTax        Decimal?     @db.Decimal(12, 2)
+  invoiceTotal    Decimal?     @db.Decimal(12, 2)
+  currency        String?      @default("EUR")
+
+  // File info
+  fileName        String?
+  fileSize        Int?
+  filePath        String?
+  fileType        String?
+
+  // Status
+  status          String       @default("processed")
+  isValidated     Boolean      @default(false)
+
+  // Relations
+  lineItems       LineItem[]
+  paymentTerms    PaymentTerm[]
+
+  // Timestamps
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  // Indexes for faster queries
+  @@index([organizationId])
+  @@index([vendorId])
+  @@index([invoiceDate])
+  @@index([status])
+}
+
+model LineItem {
+  id            String   @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  // Item details
+  description   String?
+  quantity      Decimal? @db.Decimal(10, 2)
+  unitPrice     Decimal? @db.Decimal(12, 2)
+  totalAmount   Decimal? @db.Decimal(12, 2)
+
+  // Tax
+  taxRate       Decimal? @db.Decimal(5, 2)
+  taxAmount     Decimal? @db.Decimal(12, 2)
+
+  // Category
+  category      String?
+
+  @@index([invoiceId])
+}
+
+model PaymentTerm {
+  id              String    @id @default(uuid())
+  invoiceId       String
+  invoice         Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  dueDate         DateTime?
+  paymentMethod   String?
+  bankDetails     String?
+}
